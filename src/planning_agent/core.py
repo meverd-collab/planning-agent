@@ -31,6 +31,10 @@ def build_plan(payload: Any) -> dict:
         return _invalid_result(["Input must be a JSON object."])
 
     normalized = dict(payload)
+    initial_validation = validate_input(normalized)
+    if not initial_validation["valid"]:
+        return _invalid_result(initial_validation["errors"], initial_validation["warnings"])
+
     report_metadata: list[dict] = []
     report_unknowns: list[dict] = []
     report_warnings: list[str] = []
