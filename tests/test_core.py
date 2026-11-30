@@ -22,7 +22,7 @@ def test_build_plan_is_advisory_and_deterministic():
     first = build_plan(payload)
     second = build_plan(payload)
     assert first == second
-    assert first["planning_status"] == "proposed"
+    assert first["planning_status"] == "proposed_with_warnings"
     assert first["safety"]["execution_authorized"] is False
     assert first["safety"]["financial_commitment_authorized"] is False
 
