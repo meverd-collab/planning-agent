@@ -1,6 +1,8 @@
-"""Public planning orchestration entry point."""
-
+"""Public orchestration entry point for deterministic planning proposals."""
 from __future__ import annotations
+
+from typing import Any
+
 from .validator import validate_input
 from .prioritizer import prioritize_tasks
 from .scheduler import schedule_tasks
@@ -9,45 +11,89 @@ from .performance import monitor_progress
 from .scenarios import build_scenarios
 
 
-def build_plan(payload: dict) -> dict:
+def build_plan(payload: Any) -> dict:
     validation = validate_input(payload)
     if not validation["valid"]:
-        return {"planning_status": "invalid_input", "validation": validation, "approval_required": True, "safety": {"mode": "recommend_only", "execution_authorized": False, "financial_commitment_authorized": False}}
+        return {
+            "contract_version": "1.1",
+            "planning_status": "invalid_input",
+            "validation": validation,
+            "approval_required": True,
+            "safety": {
+                "mode": "recommend_only",
+                "execution_authorized": False,
+                "financial_commitment_authorized": False,
+            },
+        }
 
     mission = payload["mission"]
+    settings = payload.get("planning_settings", {})
     tasks = []
+    source_managers = []
     for manager_plan in payload.get("manager_plans", []):
         manager_id = manager_plan.get("manager_id", "unspecified")
+        source_managers.append(manager_id)
         for task in manager_plan.get("tasks", []):
             item = dict(task)
             item.setdefault("manager_id", manager_id)
             tasks.append(item)
 
-    ranked = prioritize_tasks(tasks, payload.get("planning_settings", {}).get("priority_weights"))
+    ranked = prioritize_tasks(tasks, settings.get("priority_weights"))
     scheduling = schedule_tasks(ranked)
     resources = analyze_resources(tasks, payload.get("resource_constraints", {}))
     progress = monitor_progress(tasks, payload.get("actual_performance", []))
 
     assumptions = payload.get("assumptions", [])
-    base = {"mission_id": mission["id"]}
-    scenarios = build_scenarios(base, assumptions if isinstance(assumptions, list) else [])
-    milestones = [{"task_id": t.get("id"), "title": t.get("title"), "due_date": t.get("due_date")} for t in tasks if t.get("milestone") is True or t.get("due_date")]
-    conflicts = resources["capacity_conflicts"]
-    if scheduling["missing_dependencies"]:
-        conflicts.extend({"type": "missing_dependency", **item} for item in scheduling["missing_dependencies"])
+    scenarios = build_scenarios({"mission_id": mission["id"]}, assumptions)
+    milestones = [
+        {"task_id": t.get("id"), "title": t.get("title"), "due_date": t.get("due_date")}
+        for t in tasks
+        if t.get("milestone") is True or t.get("due_date")
+    ]
+
+    conflicts = list(resources["capacity_conflicts"])
+    conflicts.extend(
+        {"type": "missing_dependency", **item}
+        for item in scheduling["missing_dependencies"]
+    )
     if scheduling["cycle_task_ids"]:
         conflicts.append({"type": "dependency_cycle", "task_ids": scheduling["cycle_task_ids"]})
 
-    status = "proposed" if not conflicts else "proposed_with_warnings"
+    warnings = list(validation["warnings"])
+    if resources["capacity_coverage"]["missing_resources"]:
+        warnings.append(
+            "Capacity data is missing for resources: "
+            + ", ".join(resources["capacity_coverage"]["missing_resources"])
+        )
+    unscored_count = sum(1 for task in ranked if task.get("priority_score") is None)
+    if unscored_count:
+        warnings.append(f"{unscored_count} task(s) have no valid priority score and remain unscored.")
+    if not payload.get("company_goals"):
+        warnings.append("Strategic alignment is not assessable without supplied company goals.")
+
+    status = "proposed" if not conflicts and not warnings else "proposed_with_warnings"
     return {
+        "contract_version": "1.1",
         "planning_status": status,
         "mission_id": mission["id"],
-        "executive_summary": f"Planning proposal for {mission.get('title', mission['id'])}; {len(tasks)} tasks received.",
+        "executive_summary": (
+            f"Planning proposal for {mission.get('title', mission['id'])}; "
+            f"{len(tasks)} tasks received from {len(set(source_managers))} manager source(s)."
+        ),
+        "planning_context": {
+            "requested_horizons": settings.get("horizons", []),
+            "timezone": settings.get("timezone", "Asia/Tehran"),
+            "as_of_date": settings.get("as_of_date"),
+            "source_manager_ids": sorted(set(source_managers)),
+        },
         "objectives": payload.get("company_goals", []),
         "prioritized_tasks": ranked,
         "schedule": scheduling["ordered_tasks"],
         "schedule_valid": scheduling["valid_order"],
-        "dependencies": {"missing": scheduling["missing_dependencies"], "cycle_task_ids": scheduling["cycle_task_ids"]},
+        "dependencies": {
+            "missing": scheduling["missing_dependencies"],
+            "cycle_task_ids": scheduling["cycle_task_ids"],
+        },
         "resource_analysis": resources,
         "resource_requirements": resources["required_totals"],
         "resource_conflicts": conflicts,
@@ -56,10 +102,24 @@ def build_plan(payload: dict) -> dict:
         "kpis": payload.get("kpis", []),
         "risks": payload.get("risks", []),
         "scenarios": scenarios,
-        "assumptions": assumptions if isinstance(assumptions, list) else [],
-        "unknowns": ["Task durations and calendar dates are not inferred when absent.", "Scenario outcomes remain illustrative until quantified assumptions are supplied."],
+        "assumptions": assumptions,
+        "unknowns": [
+            "Task durations and calendar start/end dates are not inferred when absent.",
+            "Requested horizons are recorded as planning context; calendarized multi-horizon plans are not yet generated.",
+            "Resource capacity comparisons are aggregate and do not perform time-phased resource leveling.",
+            "Scenario outcomes remain illustrative, not quantitative forecasts.",
+            "Evidence references are carried through but are not independently verified.",
+        ],
+        "warnings": warnings,
         "validation": validation,
         "approval_required": True,
-        "recommended_decisions": ["Review this proposal and approve or revise it through the Coordinator."],
-        "safety": {"mode": "recommend_only", "execution_authorized": False, "financial_commitment_authorized": False},
+        "recommended_decisions": [
+            "Review this proposal and approve or revise it through the Coordinator.",
+            "Resolve listed warnings and conflicts before assigning execution work.",
+        ],
+        "safety": {
+            "mode": "recommend_only",
+            "execution_authorized": False,
+            "financial_commitment_authorized": False,
+        },
     }
