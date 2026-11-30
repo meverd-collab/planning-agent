@@ -39,3 +39,16 @@ def test_markdown_report_states_authority_boundary():
 def test_validator_rejects_bad_horizon():
     result = validate_input({"mission": {"id": "m1", "title": "x"}, "planning_settings": {"horizons": ["hourly"]}})
     assert result["valid"] is False
+
+
+def test_validator_rejects_duplicate_task_ids():
+    payload = {"mission": {"id": "m1", "title": "x"}, "manager_plans": [{"manager_id": "a", "tasks": [{"id": "same", "title": "one"}]}, {"manager_id": "b", "tasks": [{"id": "same", "title": "two"}]}]}
+    result = validate_input(payload)
+    assert result["valid"] is False
+    assert any("Duplicate task id" in error for error in result["errors"])
+
+
+def test_validator_rejects_invalid_priority_weights():
+    payload = {"mission": {"id": "m1", "title": "x"}, "planning_settings": {"priority_weights": {"urgency": -1}}}
+    result = validate_input(payload)
+    assert result["valid"] is False
