@@ -9,28 +9,63 @@ from .scheduler import schedule_tasks
 from .resource_planner import analyze_resources
 from .performance import monitor_progress
 from .scenarios import build_scenarios
+from .manager_report_adapter import prepare_manager_reports
+
+
+def _invalid_result(errors: list[str], warnings: list[str] | None = None) -> dict:
+    return {
+        "contract_version": "1.2",
+        "planning_status": "invalid_input",
+        "validation": {"valid": False, "errors": errors, "warnings": warnings or []},
+        "approval_required": True,
+        "safety": {
+            "mode": "recommend_only",
+            "execution_authorized": False,
+            "financial_commitment_authorized": False,
+        },
+    }
 
 
 def build_plan(payload: Any) -> dict:
-    validation = validate_input(payload)
-    if not validation["valid"]:
-        return {
-            "contract_version": "1.1",
-            "planning_status": "invalid_input",
-            "validation": validation,
-            "approval_required": True,
-            "safety": {
-                "mode": "recommend_only",
-                "execution_authorized": False,
-                "financial_commitment_authorized": False,
-            },
-        }
+    if not isinstance(payload, dict):
+        return _invalid_result(["Input must be a JSON object."])
 
-    mission = payload["mission"]
-    settings = payload.get("planning_settings", {})
+    normalized = dict(payload)
+    report_metadata: list[dict] = []
+    report_unknowns: list[dict] = []
+    report_warnings: list[str] = []
+    if "manager_reports" in normalized:
+        prepared = prepare_manager_reports(normalized["manager_reports"])
+        if not prepared["valid"]:
+            return _invalid_result(prepared["errors"], prepared["warnings"])
+
+        normalized["manager_plans"] = list(normalized.get("manager_plans", [])) + prepared["manager_plans"]
+        for field in ("risks", "assumptions", "kpis", "actual_performance"):
+            normalized[field] = list(normalized.get(field, [])) + prepared[field]
+        constraints = dict(normalized.get("resource_constraints", {}) or {})
+        capacities = dict(constraints.get("available_capacity", {}) or {})
+        duplicates = sorted(set(capacities) & set(prepared["available_capacity"]))
+        if duplicates:
+            return _invalid_result([
+                "Resource capacity supplied both at top level and in manager reports: "
+                + ", ".join(duplicates)
+            ], prepared["warnings"])
+        capacities.update(prepared["available_capacity"])
+        constraints["available_capacity"] = capacities
+        normalized["resource_constraints"] = constraints
+        report_metadata = prepared["source_reports"]
+        report_unknowns = prepared["unknowns"]
+        report_warnings = prepared["warnings"]
+
+    validation = validate_input(normalized)
+    if not validation["valid"]:
+        return _invalid_result(validation["errors"], validation["warnings"])
+
+    mission = normalized["mission"]
+    settings = normalized.get("planning_settings", {})
     tasks = []
     source_managers = []
-    for manager_plan in payload.get("manager_plans", []):
+    for manager_plan in normalized.get("manager_plans", []):
         manager_id = manager_plan.get("manager_id")
         if not isinstance(manager_id, str) or not manager_id.strip():
             manager_id = "unspecified"
@@ -42,10 +77,10 @@ def build_plan(payload: Any) -> dict:
 
     ranked = prioritize_tasks(tasks, settings.get("priority_weights"))
     scheduling = schedule_tasks(ranked)
-    resources = analyze_resources(tasks, payload.get("resource_constraints", {}))
-    progress = monitor_progress(tasks, payload.get("actual_performance", []))
+    resources = analyze_resources(tasks, normalized.get("resource_constraints", {}))
+    progress = monitor_progress(tasks, normalized.get("actual_performance", []))
 
-    assumptions = payload.get("assumptions", [])
+    assumptions = normalized.get("assumptions", [])
     scenarios = build_scenarios({"mission_id": mission["id"]}, assumptions)
     milestones = [
         {"task_id": t.get("id"), "title": t.get("title"), "due_date": t.get("due_date")}
@@ -61,7 +96,7 @@ def build_plan(payload: Any) -> dict:
     if scheduling["cycle_task_ids"]:
         conflicts.append({"type": "dependency_cycle", "task_ids": scheduling["cycle_task_ids"]})
 
-    warnings = list(validation["warnings"])
+    warnings = list(validation["warnings"]) + report_warnings
     if resources["capacity_coverage"]["missing_resources"]:
         warnings.append(
             "Capacity data is missing for resources: "
@@ -70,12 +105,12 @@ def build_plan(payload: Any) -> dict:
     unscored_count = sum(1 for task in ranked if task.get("priority_score") is None)
     if unscored_count:
         warnings.append(f"{unscored_count} task(s) have no valid priority score and remain unscored.")
-    if not payload.get("company_goals"):
+    if not normalized.get("company_goals"):
         warnings.append("Strategic alignment is not assessable without supplied company goals.")
 
     status = "proposed" if not conflicts and not warnings else "proposed_with_warnings"
     return {
-        "contract_version": "1.1",
+        "contract_version": "1.2",
         "planning_status": status,
         "mission_id": mission["id"],
         "executive_summary": (
@@ -88,7 +123,8 @@ def build_plan(payload: Any) -> dict:
             "as_of_date": settings.get("as_of_date"),
             "source_manager_ids": sorted(set(source_managers)),
         },
-        "objectives": payload.get("company_goals", []),
+        "source_manager_reports": report_metadata,
+        "objectives": normalized.get("company_goals", []),
         "prioritized_tasks": ranked,
         "schedule": scheduling["ordered_tasks"],
         "schedule_valid": scheduling["valid_order"],
@@ -101,8 +137,8 @@ def build_plan(payload: Any) -> dict:
         "resource_conflicts": conflicts,
         "milestones": milestones,
         "performance": progress,
-        "kpis": payload.get("kpis", []),
-        "risks": payload.get("risks", []),
+        "kpis": normalized.get("kpis", []),
+        "risks": normalized.get("risks", []),
         "scenarios": scenarios,
         "assumptions": assumptions,
         "unknowns": [
@@ -111,7 +147,7 @@ def build_plan(payload: Any) -> dict:
             "Resource capacity comparisons are aggregate and do not perform time-phased resource leveling.",
             "Scenario outcomes remain illustrative, not quantitative forecasts.",
             "Evidence references are carried through but are not independently verified.",
-        ],
+        ] + report_unknowns,
         "warnings": warnings,
         "validation": validation,
         "approval_required": True,
