@@ -73,7 +73,7 @@ def prepare_manager_reports(reports: Any) -> dict:
         if not _aware_datetime(report.get("generated_at")):
             errors.append(f"{prefix}.generated_at must be an ISO-8601 datetime with timezone.")
         status = report.get("data_status")
-        if status not in VALID_DATA_STATUSES:
+        if not isinstance(status, str) or status not in VALID_DATA_STATUSES:
             errors.append(f"{prefix}.data_status must be complete or partial.")
 
         key = (manager_id, report_id) if _non_empty_text(manager_id) and _non_empty_text(report_id) else None
@@ -108,6 +108,9 @@ def prepare_manager_reports(reports: Any) -> dict:
             errors.append(f"{prefix}.available_capacity must be an object.")
         else:
             for resource, amount in report_capacities.items():
+                if not _non_empty_text(resource):
+                    errors.append(f"{prefix}.available_capacity keys must be non-empty strings.")
+                    continue
                 if resource in capacities:
                     errors.append(
                         f"Resource capacity '{resource}' is supplied by more than one manager report; "
