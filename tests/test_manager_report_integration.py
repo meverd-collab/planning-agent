@@ -20,6 +20,7 @@ def report(manager_id, report_id, task_id, title, *, tasks_extra=None, **extra):
 def five_manager_reports():
     return [
         report("finance", "fin-001", "fin-cash", "Prepare cash-flow limits",
+               tasks_extra=[{"id": "fin-budget", "title": "Reserve pilot budget", "resource_requirements": {"cash_budget_toman": 12000000}}],
                available_capacity={"cash_budget_toman": 20000000},
                kpis=[{"id": "cash-cycle", "name": "Cash conversion cycle"}]),
         report("sales", "sales-001", "sales-validate", "Validate customer demand"),
@@ -45,7 +46,8 @@ def test_five_manager_reports_are_combined_into_one_planning_proposal():
         "finance", "sales", "marketing", "procurement", "operations"
     }
     assert len(result["source_manager_reports"]) == 5
-    assert len(result["prioritized_tasks"]) == 5
+    assert len(result["prioritized_tasks"]) == 6
+    assert result["resource_requirements"]["cash_budget_toman"] == 12000000
     assert "cash_budget_toman" in result["resource_analysis"]["capacity_coverage"]["covered_resources"]
     assert result["risks"][0]["source_manager_id"] == "marketing"
     assert result["kpis"][0]["source_manager_id"] == "finance"
