@@ -1,4 +1,4 @@
-# Input and Output Contract (v1.1)
+# Input and Output Contract (v1.2)
 
 ## Public entry point
 
@@ -35,15 +35,30 @@ Actual performance records require `task_id` and a finite `progress` from 0 to 1
 
 Assumptions must be objects. If `scenario` is supplied, it must be `optimistic`, `baseline`, or `downside`.
 
+## Versioned manager report envelope
+
+Each item in `manager_reports` must contain:
+- `schema_version`: exactly `1.0`.
+- `report_id`: unique non-empty string.
+- `manager_id`: non-empty stable manager identifier, such as `finance`, `sales`, `marketing`, `procurement`, or `operations`.
+- `generated_at`: ISO-8601 datetime including a timezone offset.
+- `data_status`: `complete` or `partial`.
+- `tasks`: array of task objects (may be empty).
+
+Optional report sections are arrays of objects: `risks`, `assumptions`, `kpis`, and `actual_performance`. Optional `available_capacity` is a resource-key to capacity mapping; each resource must have one authoritative capacity provider across all reports and top-level input. Optional `unknowns` is an array and `evidence_references` is an array of non-empty strings.
+
+Partial reports are accepted but produce warnings. Source manager, report ID, version, timestamp, status, and evidence references are retained in the output. The adapter does not fetch reports from GitHub or invoke manager agents; callers must supply the JSON objects. Evidence references are not independently verified.
+
 ## Resource analysis semantics
 
 Resource requirements and capacities must use matching resource keys, compatible units, and the same aggregate planning window. The engine reports aggregate comparisons only. It does **not** perform time-phased resource leveling, and an aggregate overrun is not proof that tasks overlap in time. Missing capacity for a used resource is reported as missing coverage, never treated as zero capacity.
 
 ## Output
 
-- `contract_version`: currently `1.1`.
+- `contract_version`: currently `1.2`.
 - `planning_status`: `proposed`, `proposed_with_warnings`, or `invalid_input`.
 - `planning_context`: requested horizons, timezone, supplied as-of date, and source manager IDs.
+- `source_manager_reports`: metadata for each ingested manager report.
 - `prioritized_tasks`: weighted scores using only supplied valid criteria; missing criteria are excluded and disclosed.
 - `schedule`: deterministic dependency order, not calendar start/end dates.
 - `resource_analysis`: aggregate requirements, capacity coverage, conflicts, and explicit time-phasing limitation.
