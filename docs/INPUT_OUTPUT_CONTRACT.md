@@ -12,7 +12,7 @@ The engine is deterministic and recommend-only. It consumes structured reports s
 
 ## Optional top-level input
 
-- `company_goals`, `manager_plans`, `actual_performance`, `risks`, `assumptions`, and `kpis`: arrays.
+- `company_goals`, `manager_plans`, `manager_reports`, `actual_performance`, `risks`, `assumptions`, and `kpis`: arrays.
 - `resource_constraints.available_capacity`: resource-key to non-negative numeric capacity mapping.
 - `planning_settings.horizons`: non-empty subset of `long_term`, `annual`, `quarterly`, `monthly`, `weekly`, `daily`.
 - `planning_settings.timezone`: valid IANA timezone; defaults to `Asia/Tehran`.
