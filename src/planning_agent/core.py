@@ -31,7 +31,9 @@ def build_plan(payload: Any) -> dict:
     tasks = []
     source_managers = []
     for manager_plan in payload.get("manager_plans", []):
-        manager_id = manager_plan.get("manager_id", "unspecified")
+        manager_id = manager_plan.get("manager_id")
+        if not isinstance(manager_id, str) or not manager_id.strip():
+            manager_id = "unspecified"
         source_managers.append(manager_id)
         for task in manager_plan.get("tasks", []):
             item = dict(task)
