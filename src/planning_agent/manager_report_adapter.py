@@ -97,7 +97,10 @@ def prepare_manager_reports(reports: Any) -> dict:
             if not isinstance(values, list):
                 errors.append(f"{prefix}.{field} must be an array.")
             else:
-                for value in values:
+                for item_index, value in enumerate(values):
+                    if not isinstance(value, dict):
+                        errors.append(f"{prefix}.{field}[{item_index}] must be an object.")
+                        continue
                     if isinstance(value, dict):
                         destination.append({**value, "source_manager_id": manager_id})
                     else:
