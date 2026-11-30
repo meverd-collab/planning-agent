@@ -75,3 +75,17 @@ def test_planning_context_is_preserved_and_authority_is_restricted():
     assert result["approval_required"] is True
     assert result["safety"]["execution_authorized"] is False
     assert result["safety"]["financial_commitment_authorized"] is False
+
+
+
+def test_missing_manager_ids_do_not_crash_or_invent_identity():
+    result = build_plan({
+        "mission": {"id": "m2", "title": "Mission"},
+        "company_goals": [{"id": "g1", "title": "Goal"}],
+        "manager_plans": [
+            {"manager_id": None, "tasks": [{"id": "t1", "title": "Task one"}]},
+            {"manager_id": {"unexpected": "object"}, "tasks": [{"id": "t2", "title": "Task two"}]},
+        ],
+    })
+    assert result["planning_status"] == "proposed_with_warnings"
+    assert result["planning_context"]["source_manager_ids"] == ["unspecified"]
