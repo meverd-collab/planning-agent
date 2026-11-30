@@ -174,7 +174,7 @@ def validate_input(payload: Any) -> dict:
                 errors.append(f"assumptions[{index}] must be an object.")
                 continue
             scenario = assumption.get("scenario")
-            if scenario is not None and scenario not in {"optimistic", "baseline", "downside"}:
+            if scenario is not None and (not isinstance(scenario, str) or scenario not in {"optimistic", "baseline", "downside"}):
                 errors.append(f"assumptions[{index}].scenario must be optimistic, baseline, or downside.")
 
     constraints = payload.get("resource_constraints", {})
