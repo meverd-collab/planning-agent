@@ -21,7 +21,7 @@ The Coordinator retains decision authority. The Operations Manager coordinates e
 - Configurable, explainable priority ranking.
 - Dependency-aware topological ordering with missing-dependency and cycle detection.
 - Aggregate resource requirement/capacity comparison with missing-capacity coverage reporting.
-- Explicit separation of warnings and unknowns.
+- Versioned manager-report adapter for finance, sales, marketing, procurement, and operations reports.\n- Explicit separation of warnings and unknowns.
 - Progress variance based only on supplied actual-performance records.
 - JSON output and Markdown report rendering.
 - Versioned input/output contract: v1.1.
@@ -33,7 +33,7 @@ The Coordinator retains decision authority. The Operations Manager coordinates e
 - Resource analysis is aggregate only; it does not perform time-phased resource leveling.
 - Scenario records carry assumptions but do not produce quantitative forecasts.
 - Evidence references are preserved but not independently verified.
-- Inter-agent data ingestion and central Coordinator integration are not implemented yet.
+- Manager reports can be ingested when supplied as JSON; automatic cross-repository fetching, agent invocation, and central Coordinator integration are not implemented yet.
 
 ## Development status
 
