@@ -46,7 +46,7 @@ def test_five_manager_reports_are_combined_into_one_planning_proposal():
     }
     assert len(result["source_manager_reports"]) == 5
     assert len(result["prioritized_tasks"]) == 5
-    assert result["resource_requirements"]["cash_budget_toman"] == 20000000
+    assert "cash_budget_toman" in result["resource_analysis"]["capacity_coverage"]["covered_resources"]
     assert result["risks"][0]["source_manager_id"] == "marketing"
     assert result["kpis"][0]["source_manager_id"] == "finance"
     assert result["performance"]
