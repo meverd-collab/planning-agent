@@ -4,7 +4,7 @@ A deterministic, structured-data planning engine for the meverd-collab AI Opport
 
 ## Mission
 
-Convert approved company goals and structured reports from manager agents into explainable planning proposals. The engine supports task ranking, dependency ordering, aggregate resource checks, progress variance reporting, and explicit warnings about missing information.
+Turn approved company goals and structured reports from manager agents into explainable, resource-aware, dependency-aware planning proposals across long-term, annual, quarterly, monthly, weekly, and daily horizons. Requested horizons are currently retained as planning context; calendarized plans for each horizon are not yet generated.
 
 ## Authority boundary
 
@@ -14,17 +14,28 @@ It must never execute tasks, issue binding instructions, approve or spend budget
 
 The Coordinator retains decision authority. The Operations Manager coordinates execution only after approval.
 
+## Design principles
+
+- Deterministic core: identical normalized inputs produce identical outputs.
+- No paid model/API dependency in the core.
+- Structured JSON input and JSON output, with a human-readable Markdown report.
+- Explicit separation of facts, assumptions, estimates, and unknowns.
+- No fabricated dates, capacities, costs, or performance values.
+- Configurable and explainable prioritization; no hidden financial thresholds.
+- Timezone is validated and retained; default timezone is Asia/Tehran.
+- Versionable outputs and traceable input identifiers.
+
 ## Current implementation
 
-- Deterministic Python core; no paid model/API dependency.
 - Strict validation for mission, manager plans, task scores, progress, dates, assumptions, resource requirements, and planning settings.
 - Configurable, explainable priority ranking.
 - Dependency-aware topological ordering with missing-dependency and cycle detection.
 - Aggregate resource requirement/capacity comparison with missing-capacity coverage reporting.
-- Versioned manager-report adapter for finance, sales, marketing, procurement, and operations reports.\n- Explicit separation of warnings and unknowns.
+- Versioned manager-report adapter for finance, sales, marketing, procurement, and operations reports (schema v1.0).
+- Explicit separation of warnings and unknowns.
 - Progress variance based only on supplied actual-performance records.
 - JSON output and Markdown report rendering.
-- Versioned input/output contract: v1.1.
+- Versioned input/output contract: v1.2.
 
 ## Known limitations
 
@@ -47,6 +58,10 @@ Requires Python 3.11 or newer.
 python -m pip install -e ".[dev]"
 pytest -q
 ```
+
+## Input/output contract
+
+See [docs/INPUT_OUTPUT_CONTRACT.md](docs/INPUT_OUTPUT_CONTRACT.md) for the v1.2 contract, including the versioned manager-report envelope and resource-analysis semantics. Missing values remain unknown; they must not be silently replaced with invented defaults.
 
 ## Safety defaults
 
