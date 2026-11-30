@@ -4,13 +4,15 @@ A deterministic, structured-data planning engine for the meverd-collab AI Opport
 
 ## Mission
 
-Turn approved company goals and structured manager reports into explainable, resource-aware, dependency-aware planning proposals across long-term, annual, quarterly, monthly, weekly, and daily horizons.
+Turn approved company goals and structured reports from manager agents into explainable, resource-aware, dependency-aware planning proposals across long-term, annual, quarterly, monthly, weekly, and daily horizons. Requested horizons are currently retained as planning context; calendarized plans for each horizon are not yet generated.
 
 ## Authority boundary
 
-This agent is **recommend-only**. It may validate inputs, rank proposals, draft schedules, identify resource conflicts, monitor reported progress, and recommend changes. It must never execute tasks, issue binding instructions, approve or spend budgets, purchase goods, place orders, sign contracts, send external messages, or claim progress without evidence.
+This agent is **recommend-only**. It may validate inputs, rank proposals, draft dependency-aware schedules, identify aggregate resource-capacity overruns, monitor explicitly reported progress, and recommend decisions.
 
-Every plan is a proposal. The Coordinator retains decision authority; the Operations Manager coordinates execution only after approval.
+It must never execute tasks, issue binding instructions, approve or spend budgets, purchase goods, place orders, sign contracts, send external messages, or claim progress without evidence.
+
+The Coordinator retains decision authority. The Operations Manager coordinates execution only after approval.
 
 ## Design principles
 
@@ -20,24 +22,33 @@ Every plan is a proposal. The Coordinator retains decision authority; the Operat
 - Explicit separation of facts, assumptions, estimates, and unknowns.
 - No fabricated dates, capacities, costs, or performance values.
 - Configurable and explainable prioritization; no hidden financial thresholds.
-- Timezone-aware planning; default timezone is Asia/Tehran.
+- Timezone is validated and retained; default timezone is Asia/Tehran.
 - Versionable outputs and traceable input identifiers.
 
-## Planned capabilities
+## Current implementation
 
-1. Input validation and normalization.
-2. Strategic and operational objective mapping.
-3. Explainable task prioritization.
-4. Resource and budget constraint analysis.
-5. Dependency-aware scheduling and milestone planning.
-6. Conflict detection.
-7. Scenario analysis with explicit assumptions.
-8. Progress and variance monitoring.
-9. JSON and Markdown reporting.
+- Strict validation for mission, manager plans, task scores, progress, dates, assumptions, resource requirements, and planning settings.
+- Configurable, explainable priority ranking.
+- Dependency-aware topological ordering with missing-dependency and cycle detection.
+- Aggregate resource requirement/capacity comparison with missing-capacity coverage reporting.
+- Versioned manager-report adapter for finance, sales, marketing, procurement, and operations reports (schema v1.0).
+- Explicit separation of warnings and unknowns.
+- Progress variance based only on supplied actual-performance records.
+- JSON output and Markdown report rendering.
+- Versioned input/output contract: v1.2.
+
+## Known limitations
+
+- Planning horizons are recorded as context; calendarized daily/weekly/monthly/quarterly/annual plans are not yet generated.
+- Scheduling orders dependencies but does not calculate start/end dates or durations.
+- Resource analysis is aggregate only; it does not perform time-phased resource leveling.
+- Scenario records carry assumptions but do not produce quantitative forecasts.
+- Evidence references are preserved but not independently verified.
+- Manager reports can be ingested when supplied as JSON; automatic cross-repository fetching, agent invocation, and central Coordinator integration are not implemented yet.
 
 ## Development status
 
-Repository initialized. Implementation is being delivered in staged, independently tested increments. Until the acceptance suite passes, this project is not approved for integration into the central company.
+This branch is under staged validation. A successful CI run is necessary but does not by itself approve integration into the central company. The open pull request must remain unmerged until the acceptance suite and inter-agent contract review are complete.
 
 ## Local development
 
@@ -45,13 +56,13 @@ Requires Python 3.11 or newer.
 
 ```bash
 python -m pip install -e ".[dev]"
-pytest
+pytest -q
 ```
 
 ## Input/output contract
 
-The detailed schema and examples will be documented alongside the implementation. Missing values must remain unknown; they must not be silently replaced with invented defaults.
+See [docs/INPUT_OUTPUT_CONTRACT.md](docs/INPUT_OUTPUT_CONTRACT.md) for the v1.2 contract, including the versioned manager-report envelope and resource-analysis semantics. Missing values remain unknown; they must not be silently replaced with invented defaults.
 
-## Safety
+## Safety defaults
 
-All outputs default to planning_status=proposed, approval_required=true, and execution_authorized=false. The engine is advisory software, not an autonomous execution agent.
+Every valid proposal requires approval. The engine always returns `execution_authorized=false` and `financial_commitment_authorized=false`.
