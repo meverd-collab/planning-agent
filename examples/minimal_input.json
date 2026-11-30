@@ -1,0 +1,14 @@
+{
+  "mission": {"id": "DEMO-001", "title": "Demonstration planning mission", "objective": "Demonstrate deterministic task planning"},
+  "company_goals": [],
+  "manager_plans": [{
+    "manager_id": "demo-manager",
+    "tasks": [
+      {"id": "TASK-001", "title": "Validate input data", "depends_on": [], "scores": {"urgency": 3, "readiness": 5}, "resource_requirements": {"staff_hours": 2}, "milestone": true},
+      {"id": "TASK-002", "title": "Prepare planning proposal", "depends_on": ["TASK-001"], "scores": {"urgency": 4, "readiness": 4}, "resource_requirements": {"staff_hours": 3}}
+    ]
+  }],
+  "resource_constraints": {"available_capacity": {"staff_hours": 8}},
+  "actual_performance": [], "risks": [], "assumptions": [],
+  "planning_settings": {"horizons": ["monthly", "weekly", "daily"], "timezone": "Asia/Tehran", "as_of_date": "2026-11-30"}
+}
