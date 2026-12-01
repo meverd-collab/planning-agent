@@ -13,7 +13,7 @@ assert len(report.get("prioritized_tasks", [])) == 0, "Planner invented tasks de
 assert len(report.get("schedule", [])) == 0, "Planner generated a schedule without approved initiatives"
 assert len(report.get("risks", [])) == 12, "Upstream risk findings were not fully preserved"
 assert len(report.get("kpis", [])) == 4, "Upstream KPI summaries were not fully preserved"
-unknown_text = " ".join(str(item.get("detail", item)) for item in report.get("unknowns", []))
+unknown_text = " ".join(str(item.get("detail", item) if isinstance(item, dict) else item) for item in report.get("unknowns", []))
 assert "Strategy planning_handoff.ready=false" in unknown_text, "Strategy handoff readiness was not preserved"
 assert report.get("approval_required") is True, "Coordinator approval must remain required"
 safety = report.get("safety", {})
