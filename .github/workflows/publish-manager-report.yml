@@ -1,0 +1,31 @@
+name: Publish Planning Manager Report
+on:
+  workflow_dispatch:
+    inputs:
+      input_path:
+        description: Repository-relative path to an approved planning input JSON
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[dev]"
+      - name: Generate planning report
+        env:
+          INPUT_PATH: ${{ inputs.input_path }}
+        run: |
+          mkdir -p output
+          planning-agent --input "$INPUT_PATH" --output output/planning_report.json --markdown-output output/planning_report.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: planning-agent-report
+          path: output/planning_report.json
+          if-no-files-found: error
+          retention-days: 30
