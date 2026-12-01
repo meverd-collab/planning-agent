@@ -1,0 +1,193 @@
+{
+  "mission": {
+    "id": "DEMO-PHASE4",
+    "title": "Synthetic four-manager handoff validation",
+    "objective": "Validate Data Analyst → Quality & Risk → Strategy → Planning handoff only; no operational execution."
+  },
+  "company_goals": [
+    {
+      "id": "demo-objective-1",
+      "title": "Validate customer demand before committing capital",
+      "description": "Synthetic test objective only; sourced from Strategy Agent run 46646589675."
+    }
+  ],
+  "manager_reports": [
+    {
+      "schema_version": "1.0",
+      "report_id": "data-analyst-output-run-46644968060",
+      "manager_id": "data_analyst",
+      "generated_at": "2026-12-01T12:00:00+03:30",
+      "data_status": "partial",
+      "tasks": [],
+      "risks": [
+        {
+          "type": "metric_conflict",
+          "severity": "high",
+          "message": "The same KPI has materially different values for the same unit and period.",
+          "source_workflow_run_id": 46644968060
+        },
+        {
+          "type": "incomplete_data",
+          "severity": "medium",
+          "message": "Some manager reports are partial or contain insufficient data.",
+          "source_workflow_run_id": 46644968060
+        }
+      ],
+      "kpis": [
+        {
+          "name": "demo_conflicts_detected",
+          "value": 1,
+          "unit": "count",
+          "period": "demo-2026-11"
+        },
+        {
+          "name": "demo_trends_detected",
+          "value": 1,
+          "unit": "count",
+          "period": "demo-2026-11"
+        }
+      ],
+      "unknowns": [
+        {
+          "manager_id": "procurement",
+          "report_id": "demo-procurement-001",
+          "reason": "report data_status is partial"
+        }
+      ],
+      "evidence_references": [
+        "report:demo-cfo-001",
+        "report:demo-sales-001"
+      ],
+      "assumptions": []
+    },
+    {
+      "schema_version": "1.0",
+      "report_id": "quality-risk-output-run-46645674186",
+      "manager_id": "quality_risk",
+      "generated_at": "2026-12-01T12:30:00+03:30",
+      "data_status": "partial",
+      "tasks": [],
+      "risks": [
+        {
+          "type": "ACTION_APPROVAL_REQUIRED",
+          "severity": "high",
+          "message": "Synthetic purchase requires owner approval.",
+          "source": "demo-sales-001"
+        },
+        {
+          "type": "ACTION_APPROVAL_REQUIRED",
+          "severity": "high",
+          "message": "Synthetic data reconciliation requires human review.",
+          "source": "data-analyst-output-run-46644968060"
+        },
+        {
+          "type": "ACTION_APPROVAL_REQUIRED",
+          "severity": "high",
+          "message": "Synthetic request for missing data requires human authorization.",
+          "source": "data-analyst-output-run-46644968060"
+        },
+        {
+          "type": "ACTION_POLICY_UNCLASSIFIED",
+          "severity": "high",
+          "message": "Strategy recommendation has no matching action policy.",
+          "source": "demo-strategy-001"
+        },
+        {
+          "type": "REGISTERED_BUSINESS_RISK",
+          "severity": "high",
+          "message": "Synthetic single-source supplier dependency; supplied inherent score 12.",
+          "source": "demo-supplier-risk-001"
+        },
+        {
+          "type": "RISK_ASSESSMENT_INCOMPLETE",
+          "severity": "high",
+          "message": "Metric conflict risk remains unassessed; probability and impact were not supplied.",
+          "source": "data-analyst-metric-conflict-001"
+        },
+        {
+          "type": "RISK_ASSESSMENT_INCOMPLETE",
+          "severity": "high",
+          "message": "Data quality risk remains unassessed; probability and impact were not supplied.",
+          "source": "demo-data-risk-unassessed-001"
+        },
+        {
+          "type": "REPORT_INCOMPLETE",
+          "severity": "medium",
+          "message": "Data Analyst report is partial.",
+          "source": "data-analyst-output-run-46644968060"
+        },
+        {
+          "type": "REPORT_INCOMPLETE",
+          "severity": "medium",
+          "message": "Procurement report is partial.",
+          "source": "demo-procurement-001"
+        },
+        {
+          "type": "RISK_ASSESSMENT_INCOMPLETE",
+          "severity": "medium",
+          "message": "Additional data quality risk remains unassessed; probability and impact were not supplied.",
+          "source": "data-analyst-incomplete-data-001"
+        }
+      ],
+      "kpis": [
+        {
+          "name": "demo_findings_total",
+          "value": 10,
+          "unit": "count",
+          "period": "demo-2026-11"
+        },
+        {
+          "name": "demo_approval_actions",
+          "value": 3,
+          "unit": "count",
+          "period": "demo-2026-11"
+        }
+      ],
+      "unknowns": [
+        "review_gate=needs_review; this is not an approval or execution signal.",
+        "External evidence authenticity and business facts are not independently verified."
+      ],
+      "evidence_references": [
+        "report:data-analyst-output-run-46644968060",
+        "synthetic:quality-risk-run-46645674186"
+      ],
+      "assumptions": []
+    },
+    {
+      "schema_version": "1.0",
+      "report_id": "strategy-20261201T122922.235617+0000",
+      "manager_id": "strategy",
+      "generated_at": "2026-12-01T12:29:22.235617+00:00",
+      "data_status": "partial",
+      "tasks": [],
+      "risks": [],
+      "kpis": [],
+      "assumptions": [
+        {
+          "name": "fixture_origin",
+          "scenario": "baseline",
+          "description": "Strategy output derived from synthetic Data Analyst and Quality & Risk runs; no real market evidence."
+        }
+      ],
+      "unknowns": [
+        "Strategy recommendation status is validation_required; no preferred opportunity was selected.",
+        "Strategy planning_handoff.ready=false; explicit roadmap initiatives were not supplied.",
+        "No execution tasks, owners, durations, due dates, budgets, or resource capacities were inferred."
+      ],
+      "evidence_references": [
+        "report:data-analyst-output-run-46644968060",
+        "report:quality-risk-output-run-46645674186",
+        "synthetic:quality-risk-run-46645674186"
+      ]
+    }
+  ],
+  "planning_settings": {
+    "horizons": [
+      "monthly",
+      "weekly",
+      "daily"
+    ],
+    "timezone": "Asia/Tehran",
+    "as_of_date": "2026-12-01"
+  }
+}
