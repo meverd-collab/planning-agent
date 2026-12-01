@@ -1,0 +1,43 @@
+name: Planning Agent Phase 4 Strategy Handoff Demo
+
+on:
+  pull_request:
+    paths:
+      - "examples/demo_phase4_input.json"
+      - "tests/test_phase4_integration.py"
+      - "scripts/validate_demo_phase4.py"
+      - ".github/workflows/demo-phase4.yml"
+      - "src/**"
+      - "pyproject.toml"
+
+permissions:
+  contents: read
+
+jobs:
+  phase4-demo:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install package and test dependencies
+        run: python -m pip install -e ".[dev]"
+      - name: Run complete test suite
+        run: pytest -q
+      - name: Execute Planning Agent on upstream synthetic reports
+        run: >-
+          python -m planning_agent.cli
+          --input examples/demo_phase4_input.json
+          --output artifacts/planning_phase4_report.json
+          --markdown-output artifacts/planning_phase4_report.md
+      - name: Validate four-manager handoff and safety boundaries
+        run: python scripts/validate_demo_phase4.py artifacts/planning_phase4_report.json
+      - name: Upload Phase 4 report
+        uses: actions/upload-artifact@v4
+        with:
+          name: planning-agent-phase4-four-manager-demo
+          path: artifacts/
+          if-no-files-found: error
