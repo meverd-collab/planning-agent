@@ -1,11 +1,16 @@
 name: Publish Planning Manager Report
 on:
+  push:
+    paths:
+      - ".github/workflows/publish-manager-report.yml"
+      - "examples/minimal_input.json"
   workflow_dispatch:
     inputs:
       input_path:
         description: Repository-relative path to an approved planning input JSON
-        required: true
+        required: false
         type: string
+        default: examples/minimal_input.json
 permissions:
   contents: read
 jobs:
@@ -19,10 +24,39 @@ jobs:
       - run: python -m pip install -e ".[dev]"
       - name: Generate planning report
         env:
-          INPUT_PATH: ${{ inputs.input_path }}
+          INPUT_PATH: ${{ inputs.input_path || 'examples/minimal_input.json' }}
         run: |
           mkdir -p output
-          planning-agent --input "$INPUT_PATH" --output output/planning_report.json --markdown-output output/planning_report.md
+          python -m planning_agent.cli --input "$INPUT_PATH" --output output/planning_report.json --markdown-output output/planning_report.md
+      - name: Mark output as synthetic DEMO and non-executable
+        env:
+          REPORT_PATH: output/planning_report.json
+          MANAGER_ID: planning
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          python - <<'PY'
+          import json, os
+          from datetime import datetime, timezone
+          from pathlib import Path
+          p = Path(os.environ["REPORT_PATH"])
+          raw = json.loads(p.read_text(encoding="utf-8"))
+          report = raw if isinstance(raw, dict) else {"items": raw}
+          report.setdefault("schema_version", "1.0")
+          report.setdefault("report_id", f'{os.environ["MANAGER_ID"]}-demo-{os.environ["RUN_ID"]}')
+          report.setdefault("manager_id", os.environ["MANAGER_ID"])
+          report.setdefault("generated_at", datetime.now(timezone.utc).isoformat())
+          report["data_status"] = "partial"
+          report["demo_mode"] = True
+          report["execution_performed"] = False
+          report.setdefault("analysis_performed", True)
+          if not isinstance(report.get("data_quality"), dict): report["data_quality"] = {}
+          report["data_quality"]["overall_status"] = "unverified"
+          report["data_quality"].setdefault("warnings", []).append("DEMO ONLY: synthetic example input; not validated for operational decisions.")
+          for field, note in (("assumptions", "All input records are synthetic demonstration data."), ("unknowns", "Live source coverage, freshness and business accuracy have not been verified.")):
+              if not isinstance(report.get(field), list): report[field] = []
+              if note not in report[field]: report[field].append(note)
+          p.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: planning-agent-report
