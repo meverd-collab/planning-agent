@@ -27,7 +27,7 @@ jobs:
           INPUT_PATH: ${{ inputs.input_path || 'examples/minimal_input.json' }}
         run: |
           mkdir -p output
-          planning-agent --input "$INPUT_PATH" --output output/planning_report.json --markdown-output output/planning_report.md
+          python -m planning_agent.cli --input "$INPUT_PATH" --output output/planning_report.json --markdown-output output/planning_report.md
       - name: Mark output as synthetic DEMO and non-executable
         env:
           REPORT_PATH: output/planning_report.json
