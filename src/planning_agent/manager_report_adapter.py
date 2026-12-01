@@ -9,7 +9,7 @@ from datetime import datetime
 from typing import Any
 
 SUPPORTED_REPORT_VERSION = "1.0"
-VALID_DATA_STATUSES = {"complete", "partial"}
+VALID_DATA_STATUSES = {"complete", "partial", "insufficient_data"}
 
 
 def _non_empty_text(value: Any) -> bool:
@@ -74,7 +74,7 @@ def prepare_manager_reports(reports: Any) -> dict:
             errors.append(f"{prefix}.generated_at must be an ISO-8601 datetime with timezone.")
         status = report.get("data_status")
         if not isinstance(status, str) or status not in VALID_DATA_STATUSES:
-            errors.append(f"{prefix}.data_status must be complete or partial.")
+            errors.append(f"{prefix}.data_status must be complete, partial, or insufficient_data.")
 
         key = (manager_id, report_id) if _non_empty_text(manager_id) and _non_empty_text(report_id) else None
         if key and key in seen_manager_reports:
@@ -140,6 +140,8 @@ def prepare_manager_reports(reports: Any) -> dict:
 
         if status == "partial":
             warnings.append(f"Manager report {report_id} from {manager_id} is marked partial.")
+        elif status == "insufficient_data":
+            warnings.append(f"Manager report {report_id} from {manager_id} is marked insufficient_data; missing values remain unknown.")
         source_reports.append({
             "report_id": report_id,
             "manager_id": manager_id,

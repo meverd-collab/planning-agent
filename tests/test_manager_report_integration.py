@@ -110,3 +110,12 @@ def test_partial_report_is_preserved_and_warned():
     })
     assert result["planning_status"] == "proposed_with_warnings"
     assert any("marked partial" in warning for warning in result["warnings"])
+
+
+def test_insufficient_data_report_is_retained_and_warned_without_imputation():
+    report_data = report("data_analyst", "da-insufficient", "t-da", "Request missing inputs")
+    report_data["data_status"] = "insufficient_data"
+    result = prepare_manager_reports([report_data])
+    assert result["valid"] is True
+    assert result["source_reports"][0]["data_status"] == "insufficient_data"
+    assert any("insufficient_data" in warning for warning in result["warnings"])
