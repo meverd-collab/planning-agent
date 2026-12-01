@@ -20,7 +20,7 @@ def test_data_analyst_quality_strategy_planning_chain_is_preserved_without_task_
     assert len(result["risks"]) == 12
     assert len(result["kpis"]) == 4
     assert any("marked partial" in warning for warning in result["warnings"])
-    assert any("Strategy planning_handoff.ready=false" in str(item.get("detail", item)) for item in result["unknowns"])
+    assert any("Strategy planning_handoff.ready=false" in str(item.get("detail", item) if isinstance(item, dict) else item) for item in result["unknowns"])
     assert result["approval_required"] is True
     assert result["safety"]["mode"] == "recommend_only"
     assert result["safety"]["execution_authorized"] is False
